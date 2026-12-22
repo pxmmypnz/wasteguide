@@ -1,7 +1,7 @@
 /* WasteGuide mobile app (v2): four tabs: Sort, Map, Rewards, Profile. This file wires the screens together.
    The work is in mobile/:
      state.js  shared state + helpers      strings/  text in every language, one file per area    geo.js  the user's location
-     scan/     photo -> AI -> bin           map/      Leaflet + OpenStreetMap map, bin sheet, nearest bin
+     scan/     manual item -> nearest bin  map/      Leaflet + OpenStreetMap map, bin sheet, nearest bin
      report/   the problem report form, shown in the map's sheet */
 import { api, esc, store } from '../shared/api.js';
 import { icon } from '../shared/icons.js';

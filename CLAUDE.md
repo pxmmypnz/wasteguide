@@ -1,7 +1,7 @@
 # WasteGuide v2 — CMU Zero-Waste Hackathon 2026
 
 ## What this project is
-Our team's entry for the **CMU Zero-Waste Hackathon 2026**. We are building **WasteGuide v2**: a **100% mobile application** that helps tourists sort their waste correctly. Visitors manually select a waste type, take a photo that stays on the device, find the nearest matching bin, and can report a problem at that bin.
+Our team's entry for the **CMU Zero-Waste Hackathon 2026**. We are building **WasteGuide v2**: a **100% mobile application** that helps tourists sort their waste correctly. Visitors manually select a waste type to immediately find the nearest matching bin, and can report a problem at that bin.
 
 **v2 replaces the v1 concept.** v1 was a camera station mounted above bins (kiosk, LEDs, Raspberry Pi). That is dropped. There is **no hardware, no auto-sorting bin, no station**. The app works with the ordinary bins that already exist. The v1 code and docs stay on the `v1` / `main` branches.
 
@@ -46,13 +46,13 @@ Ties are decided by the jury on the criteria. Mind criteria 4 and 5: we have no 
 Today the competition is running (day 1 = 2 Dec 2026). Anything still missing for the forms, slides or Drive upload is urgent.
 
 ## The v2 user flow (core of the product)
-1. **Sort.** The user chooses a waste type from the staff-managed list, then takes a **still photo** for reference. The photo remains local; the current flow does not run AI or upload the image. The result shows the item name and mapped bin colour/icon.
+1. **Sort.** The user chooses a waste type from the staff-managed list. No photo is required; the item maps to a bin type and the app immediately opens the map to find the nearest matching bin.
 2. **Find the bin.** A map (Leaflet + OpenStreetMap) shows the user's position and the nearest bin that accepts that waste type, with distance and a "Directions" link that opens Google Maps for turn-by-turn.
 3. **Report a problem.** At a bin the user reports an issue: full, broken, missing, dirty, or wrong bin type. Optional photo and note. Location is filled in automatically. Reports show up on the staff dashboard with a status (open / in progress / resolved).
 
 ## Design decisions (already agreed — don't change without asking)
 - **100% mobile app, no hardware.** No LEDs, no Raspberry Pi, no camera station, no moving parts. Ordinary bins only.
-- **Capture, not real-time.** Scanning is one photo per item.
+- **Manual sorting.** Visitors choose the waste type; sorting uses no photo and no AI. Bin problem reports may include an optional photo.
 - **Four bin types:** RECYCLE (yellow: bottles, cans), ORGANIC (green: food, peels), GENERAL (blue: everything else), HAZARDOUS (red: batteries, light bulbs and tubes, aerosol and spray cans, household chemicals). This follows the Thai four-colour scheme (green organic, yellow recyclable, blue general, red hazardous). Colors follow Thai bin conventions. A bin location on the map lists which types it accepts.
 - **Language-free UI:** icons and colors first, text second. Support at least TH / EN / CN / KR.
 - **Prototype = web app in a phone viewport** (mobile-first layout, touch-sized controls, works on a real phone via the local network).
@@ -60,14 +60,14 @@ Today the competition is running (day 1 = 2 Dec 2026). Anything still missing fo
 - Rewards (QR/points/partner shops) are an optional stretch. Don't build them before the three core flows work.
 
 ## What the prototype must show (MVP)
-1. Select an item type, capture/select a local-only photo, and map the item to one of the 4 bins without AI.
-2. A result screen (bin color, icon, item name, "Find nearest bin" button).
+1. Select an item type and map it to one of the 4 bins without AI or a photo.
+2. Immediately open the map with the nearest matching bin selected.
 3. A map with bin locations (seed data for the demo area), the user's position, the nearest matching bin and a route/directions link.
 4. A report form for a bin problem (type, optional photo and note, auto location), saved to the database.
 5. A simple staff web dashboard: scans per material, bin map with status, list of open reports.
 6. (Stretch) Points and partner-shop rewards.
 
-Demo flow to aim for: photograph a bottle → "PLASTIC BOTTLE 96% → RECYCLE BIN" → map shows nearest yellow bin 80 m away → user arrives, sees it is full → reports "bin full" → dashboard shows the new report.
+Demo flow to aim for: select "plastic bottle" → map opens with the nearest yellow bin selected → user arrives, sees it is full → reports "bin full" → dashboard shows the new report.
 
 ## Suggested stack (adjust if the team prefers)
 - **App (prototype):** Vite web app, mobile-first, shown in a phone-sized viewport; PWA-ready.
@@ -106,7 +106,7 @@ Demo flow to aim for: photograph a bottle → "PLASTIC BOTTLE 96% → RECYCLE BI
 
 ## Working notes for Claude
 - Work on the `v2` branch. Don't change v1 behaviour on `main` / `v1`.
-- Prioritise a working manual end-to-end demo (choose type → photo → nearest bin → report).
+- Prioritise a working manual end-to-end demo (choose type → nearest bin → report).
 - Staff manage waste types and their mapping to the four fixed bin types in the console; visitor suggestions require staff approval.
 - Any data shown on the dashboard or map before real use (bins, scans, reports) must be labelled "simulated" / "sample".
 - Design mobile-first; test in a phone-sized viewport.

@@ -1,17 +1,14 @@
-/* Manual sorting: choose a waste type, take a local-only photo, then find a matching bin. */
+/* Manual sorting: choose a waste type and open the nearest matching bin. */
 import './scan.css';
 import { api, esc } from '../../shared/api.js';
 import { icon } from '../../shared/icons.js';
-import { $, S, t, iname, bname, jpeg, loadImage, toast } from '../state.js';
+import { $, S, t, iname, bname, toast } from '../state.js';
 import { getPosition } from '../geo.js';
 
 const root = () => $('#s-scan');
-let selected = null, photo = null, saving = false, suggesting = false;
+let selectedKey = '', saving = false, suggesting = false;
 
 function home() {
-  selected = null;
-  photo = null;
-  saving = false;
   const groups = Object.entries(S.cfg.bins).map(([binKey, bin]) => {
     const items = Object.entries(S.cfg.items).filter(([, item]) => item.bin === binKey && item.active !== false);
     if (!items.length) return '';
@@ -27,46 +24,29 @@ function home() {
     <p class="manual-label">${esc(t('trash_types'))}</p>
     <div class="manual-groups">${groups}</div>
     <button class="manual-suggest-link" type="button" id="suggestOpen">${esc(t('suggest_type'))}</button>
-    <p class="manual-privacy">${esc(t('local_photo_note'))}</p>
   </div>`;
   $('#suggestOpen').onclick = () => { suggesting = true; renderScan(); };
 }
 
-function onItemClick(e) {
-  const button = e.target.closest('button[data-item]');
-  if (!button) return;
-  selected = { key: button.dataset.item, ...S.cfg.items[button.dataset.item] };
-  photo = null;
-  suggesting = false;
-  renderScan();
-}
-
-function photoView() {
-  const bin = S.cfg.bins[selected.bin];
-  const hazard = selected.bin === 'hazardous'
+function findingView() {
+  const item = S.cfg.items[selectedKey];
+  const bin = S.cfg.bins[item.bin];
+  const hazard = item.bin === 'hazardous'
     ? `<p class="manual-hazard" role="note">${icon('warn')}${esc(t(S.kidMode ? 'kids_hazard_help' : 'hazard_help'))}</p>` : '';
-  root().innerHTML = `<div class="manual-photo">
-    <button type="button" class="manual-back" id="manualBack">${icon('back')}${esc(t('select_another'))}</button>
+  root().innerHTML = `<div class="manual-flow">
     <div class="manual-selected" style="--mc:${bin.color};--mi:${bin.ink}">
-      <span>${icon(selected.icon || 'other')}</span><div><small>${esc(bname(selected.bin))}</small><h1>${esc(iname(selected.key))}</h1></div>
+      <span>${icon(item.icon || 'other')}</span><div><small>${esc(bname(item.bin))}</small><h1>${esc(iname(selectedKey))}</h1></div>
     </div>
     ${hazard}
-    ${photo ? `<img class="manual-preview" src="${photo}" alt="${esc(t('photo_preview'))}">` : `<div class="manual-photo-prompt">${icon('camera', '', 2.4)}<p>${esc(t('take_item_photo'))}</p>` +
-      `<div class="manual-photo-actions"><button type="button" class="btn" id="takePhoto">${icon('camera')}${esc(t('take_photo'))}</button>` +
-      `<button type="button" class="btn ghost" id="choosePhoto">${icon('photo')}${esc(t('from_gallery'))}</button></div></div>`}
-    ${photo ? `<p class="manual-local-note">${esc(t('local_photo_note'))}</p><button type="button" class="btn ghost" id="retakePhoto">${icon('camera')}${esc(t('retake_photo'))}</button>` : ''}
-    <button type="button" class="btn manual-find" id="findNearest" ${photo && !saving ? '' : 'disabled'}>
-      ${icon('route')}${esc(saving ? t('saving_sort') : t('find_bin'))}</button>
+    <div class="manual-finding" role="status" aria-live="polite">
+      <span class="manual-spinner" aria-hidden="true"></span>
+      <strong>${esc(t('finding_nearest'))}</strong>
+    </div>
   </div>`;
-  $('#manualBack').onclick = () => { selected = null; photo = null; renderScan(); };
-  $('#takePhoto')?.addEventListener('click', () => selectFile('#camIn'));
-  $('#choosePhoto')?.addEventListener('click', () => selectFile('#galIn'));
-  $('#retakePhoto')?.addEventListener('click', () => selectFile('#camIn'));
-  $('#findNearest').onclick = saveAndFind;
 }
 
 function suggestionView() {
-  root().innerHTML = `<div class="manual-photo">
+  root().innerHTML = `<div class="manual-flow">
     <button type="button" class="manual-back" id="suggestBack">${icon('back')}${esc(t('select_another'))}</button>
     <h1>${esc(t('suggest_type'))}</h1><p class="sub">${esc(t('suggest_help'))}</p>
     <form class="manual-suggest" id="suggestForm">
@@ -81,37 +61,18 @@ function suggestionView() {
   $('#suggestForm').onsubmit = submitSuggestion;
 }
 
-function selectFile(selector) {
-  const input = $(selector);
-  input.value = '';
-  input.click();
-}
-
-async function onPhoto(e) {
-  const input = e.currentTarget, file = input.files?.[0];
-  input.value = '';
-  if (!file) return;
-  if (!file.type.startsWith('image/')) { toast(t('photo_invalid'), true); return; }
-  try {
-    const image = await loadImage(file);
-    photo = jpeg(image, 1280, 0.8);
-    renderScan();
-  } catch (error) {
-    console.error(error);
-    toast(t('photo_invalid'), true);
-  }
-}
-
-async function saveAndFind() {
-  if (!selected || !photo || saving) return;
+async function saveAndFind(key) {
+  if (saving) return;
+  selectedKey = key;
   saving = true;
-  photoView();
+  suggesting = false;
+  renderScan();
   try {
     const position = await getPosition(3000);
     const result = await api('/api/scans', {
       method: 'POST',
       body: {
-        item: selected.key,
+        item: key,
         source: 'app',
         manual: true,
         ...(position ? { lat: position.lat, lng: position.lng } : {})
@@ -119,10 +80,13 @@ async function saveAndFind() {
     });
     S.scanType = result.bin;
     S.autoSelectNearest = true;
+    selectedKey = '';
+    saving = false;
     location.hash = '#map';
   } catch (error) {
+    selectedKey = '';
     saving = false;
-    photoView();
+    renderScan();
     toast(t('manual_error', { e: error.message }), true);
   }
 }
@@ -146,17 +110,15 @@ async function submitSuggestion(e) {
 }
 
 export function initScan() {
-  $('#camIn').onchange = onPhoto;
-  $('#galIn').onchange = onPhoto;
   root().onclick = e => {
     const button = e.target.closest('button[data-item]');
-    if (button) onItemClick(e);
+    if (button) saveAndFind(button.dataset.item);
   };
 }
 
 export function renderScan() {
   if (suggesting) return suggestionView();
-  if (selected) return photoView();
+  if (saving && selectedKey) return findingView();
   home();
 }
 

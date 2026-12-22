@@ -22,7 +22,7 @@ Contents:
 
 v2 changes the concept. There is no camera station and no auto-sorting hardware any more. The app works with the ordinary bins already in place. For the hackathon prototype the app is a **web app shown in a phone-sized viewport**.
 
-1. **Sort.** The user selects an item from the managed list, then takes a photo for reference. The photo stays on the device; it is not uploaded or analyzed by AI. The item maps to yellow RECYCLE, green ORGANIC, blue GENERAL or red HAZARDOUS.
+1. **Sort.** The user selects an item from the managed list; no photo is required. The app immediately opens the map filtered to the matching bin type and selects the nearest suitable bin when location is available.
 2. **Find the bin.** A map (OpenStreetMap) shows the user's position and the nearest bin that takes this type of waste, with the distance, a line to the bin and a **Directions** button that opens Google Maps for turn-by-turn walking directions.
 3. **Report a problem.** At a bin, the user can report an issue: full, broken, missing, dirty or wrong bin type, with an optional photo and note. The location is filled in automatically and the report appears on the staff dashboard.
 
@@ -32,7 +32,7 @@ Icons and colours first, text second. Languages: TH / EN / 中文 / 한국어. E
 
 | Flow | Service | Key or account |
 |---|---|---|
-| Sorting | User selects a waste type; photo remains local and is not analyzed or uploaded | none |
+| Sorting | User selects a waste type; no photo or AI is used | none |
 | Map | **Leaflet** (bundled from npm) with **OpenStreetMap** tiles from `tile.openstreetmap.org` | none |
 | Turn-by-turn | "Directions" is a plain link that opens the Google Maps app or website. Nothing from Google is loaded in the app. | none |
 | Bin locations | **OpenStreetMap** via the Overpass API (imported once), plus bins staff add in the console | none |
@@ -83,13 +83,12 @@ npm start       # builds the pages and starts the server
 Open **http://localhost:8000/app** in Chrome or Safari on the laptop. It shows inside a phone frame (on a phone it fills the screen). Allow **location** when the browser asks. Staff console: **http://localhost:8000/console** (sign in with a staff account, see [Staff accounts](#staff-accounts)).
 
 **1 · Sort**
-1. Tap an item type (for example **Plastic bottle**), then take a photo or choose one from the gallery.
-2. Expected: the photo preview and selected item/bin. The photo stays on the device; the app does not load AI or send the photo to the server.
-3. Tap **Find the nearest bin**. The app logs the selected type and location metadata, then opens the map filtered to the matching bin type.
-4. Check: console > **Overview** counts the manual sort under the area where it was taken ("Other area" outside the four named spots).
+1. Tap an item type (for example **Plastic bottle**).
+2. Expected: the app logs the selected type and available location metadata, then opens the map filtered to the matching bin type and selects the nearest bin when location is available. No photo is needed.
+3. Check: console > **Overview** counts the manual sort under the area where it was taken ("Other area" outside the four named spots).
 
 **2 · Find the bin**
-1. From the selected item, tap **Find the nearest bin**. The filter chip is set to the mapped bin type.
+1. After selecting an item, the map opens with its mapped bin type selected.
 2. Expected: an OpenStreetMap map ("© OpenStreetMap contributors" at the top left) with your blue dot, matching bin pins, a dashed line to the nearest suitable bin, and a card with walking minutes and distance (straight-line estimate), the types it takes and **Directions** (opens Google Maps with the walking route). Bins with an open full/broken/missing report are ranked after working ones.
 3. Tap another pin or a bin in "Other bins nearby" to select it.
 
@@ -101,7 +100,7 @@ Open **http://localhost:8000/app** in Chrome or Safari on the laptop. It shows i
 
 ## Testing on a real phone
 
-Phones only allow location (and the in-page camera) on **HTTPS** pages. The photo button still works over plain HTTP because it opens the phone's camera app, but the map can't find you. To test fully on a phone on the same Wi-Fi:
+Phones only allow location on **HTTPS** pages. Sorting does not need a camera. To test the map location on a phone on the same Wi-Fi:
 
 ```bash
 brew install mkcert && mkcert -install

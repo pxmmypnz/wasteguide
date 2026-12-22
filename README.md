@@ -6,7 +6,7 @@ WasteGuide is a mobile web app that helps tourists in Chiang Mai sort their wast
 
 There is no hardware. The app works with the ordinary bins already in place.
 
-1. **Choose the waste type and take a photo.** Visitors select the item from the managed list. The photo stays on the device; the active sorting flow does not use AI or upload the photo.
+1. **Choose the waste type.** Visitors select the item from the managed list; no photo is required.
 2. **Find a matching bin.** The selected waste type maps to one of the four bin types. The map selects the nearest matching bin and provides a link to Google Maps for directions.
 3. **Report a problem.** At a bin, visitors can report that it is full, broken, missing, dirty or the wrong type. The location is filled in automatically.
 
@@ -31,7 +31,7 @@ The colours follow the Thai four-colour bin scheme.
 +------------------------------+      +------------------------------+
 | Mobile app (phone)           |      | Staff console (laptop)       |
 | app/web/mobile               |      | app/web/console              |
-| Waste types + local photo    |      | Overview, Districts,         |
+| Waste types + nearest-bin map|      | Overview, Districts,         |
 | Nearest-bin map              |      | Reports, Bins, Waste types   |
 +------------------------------+      +------------------------------+
                |                                     |
@@ -54,7 +54,7 @@ Optional deploy path (see Deployment):
 GitHub Actions --> Amazon ECR --> AWS EC2 (rolled out with AWS Systems Manager)
 ```
 
-- The app sends the selected waste type and available location/time metadata to the server. Sorting photos stay on the phone and are not uploaded.
+- The app sends the selected waste type and available location/time metadata to the server. Sorting does not require or capture a photo; report photos are optional.
 - The staff console talks to the same server. It needs a staff sign-in.
 - The server keeps scans, bins and reports in SQLite. Report photos go to disk, or to an S3-compatible bucket when one is set.
 - See the [database schema diagram](docs/database-schema.md) for the tables and their logical relationships.
